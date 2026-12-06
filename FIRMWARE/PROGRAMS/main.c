@@ -1,16 +1,19 @@
 #include "assets.c"
 #include "assets.h"
+#include "menu_assets.h"
 #include "games/pong.c"
 #include "games/pong.h"
+#include "games/tetris.c"
 #include "games/roadFigthers.c"
 #include "games/roadFigthers.h"
 #include "include/hub75.h"
 #include <stdint.h>
 
 #define GAMES_COUNT 6
-#define BTN_COUNT 4
+#define BTN_COUNT 7
 #define QSIZE 16
 #define GAME_TICK_MS 20
+#define TETRIS_TICK_MS 2
 
 int bg_menu = 0;
 static uint8_t game_inited = 0;
@@ -18,7 +21,8 @@ static uint8_t game_inited = 0;
 
 static const GameOps games[GAMES_COUNT] = {
     [ROADF] = {roadF_init, roadF_input, 0, roadF_render, roadF_mode_menu, 0, 0},
-    [TETRIS] = {0, 0, 0, 0, 0, 0, 0},
+    [TETRIS] = {tetris_init, tetris_input, tetris_tick, tetris_render,
+                 tetris_mode_menu, tetris_pause, tetris_game_over},
     [BREAKOUT] = {0, 0, 0, 0, 0, 0, 0},
     [SNAKE] = {0, 0, 0, 0, 0, 0, 0},
     [SPACE_INVADERS] = {0, 0, 0, 0, 0, 0, 0},
@@ -35,8 +39,8 @@ static volatile uint8_t key_queue[QSIZE];
 static volatile uint8_t q_head = 0;
 static volatile uint8_t q_tail = 0;
 
-static const uint8_t bit_to_key[BTN_COUNT] = { BTN_A,    BTN_B,
-                                              BTN_RIGHT, BTN_LEFT};
+static const uint8_t bit_to_key[BTN_COUNT] = {
+    BTN_A, BTN_B, BTN_RIGHT, BTN_LEFT, BTN_UP, BTN_DOWN, BTN_START};
 
 void __attribute__((interrupt)) isr(void) {
   unsigned int p = IO_IN(IO_BUTTONS);
@@ -117,7 +121,7 @@ void update_index_pos(void) {
 static void handle_key(int key) {
   switch (screen) {
   case WATING:
-    if (key == BTN_A) {
+    if (key == BTN_A || key == BTN_START) {
       enter_screen(GAMES_MENU);
     }
     break;
@@ -147,15 +151,16 @@ static void handle_key(int key) {
 
   case MODE_SELECTOR:
     switch (key) {
-    case BTN_UP:
-      modeIndex = (modeIndex + NUM_MODES - 1) % NUM_MODES;
-      dirty = 1;
-      break;
     case BTN_DOWN:
       modeIndex = (modeIndex + 1) % NUM_MODES;
       dirty = 1;
       break;
+    case BTN_UP:
+      modeIndex = (modeIndex + NUM_MODES - 1) % NUM_MODES;
+      dirty = 1;
+      break;
     case BTN_A:
+    case BTN_START:
       selectedMode = (GameMode)modeIndex;
       game_inited = 0;
       enter_screen(GAME);
@@ -180,6 +185,7 @@ static void handle_key(int key) {
   case PAUSE:
     switch (key) {
     case BTN_A:
+    case BTN_START:
       enter_screen(GAME);
       break;
     case BTN_B:
@@ -216,7 +222,7 @@ static void handle_time(void) {
   uint64_t now = milliseconds();
   if (now < next_ms)
     return;
-  next_ms = now + GAME_TICK_MS;
+  next_ms = now + (gameIndex == TETRIS ? TETRIS_TICK_MS : GAME_TICK_MS);
 
   dirty = 1;
   apply_game_status(games[gameIndex].tick());
@@ -232,6 +238,7 @@ void render(void) {
     break;
 
   case GAMES_MENU: {
+    /* Keep the original scrolling game carousel and square selector. */
     int item_w = 26;
     int step_x = 28;
     int item_center_x = gameIndex * step_x + item_w / 2;

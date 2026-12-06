@@ -16,6 +16,7 @@ struct KeyBinding {
 
 constexpr KeyBinding kBindings[] = {
     {GLFW_KEY_Z, 0u},      // BTN_A
+    {GLFW_KEY_S, 6u},      // BTN_START
     {GLFW_KEY_X, 1u},      // BTN_B
     {GLFW_KEY_RIGHT, 2u},  // BTN_RIGHT
     {GLFW_KEY_LEFT, 3u},   // BTN_LEFT
@@ -39,12 +40,14 @@ int main(int argc, char **argv, char **env) {
       top->addr, top->clk_out, top->latch, top->oe);
 
   top->pclk = 0;
-  top->BUTTONS = ~0u; // Active-low: all buttons unpressed
+  top->BUTTONS = 0x7Fu; // Active-low: all seven buttons unpressed
   top->eval();
 
   uint32_t prev_pressed_mask = 0;
 
   while (!Verilated::gotFinish() && !screen.shouldClose()) {
+    glfwPollEvents();
+
     // Read current GLFW key states into a bitmask (1 = key currently held)
     uint32_t curr_pressed_mask = 0;
     for (const auto &b : kBindings) {
@@ -65,7 +68,7 @@ int main(int argc, char **argv, char **env) {
       }
     }
 
-    uint32_t active_low_buttons = ~0u;
+    uint32_t active_low_buttons = 0x7Fu;
     for (const auto &b : kBindings) {
       if (pulse_ticks_left[b.btn_bit] > 0) {
         active_low_buttons &= ~(1u << b.btn_bit);
