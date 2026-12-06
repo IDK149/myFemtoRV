@@ -16,8 +16,9 @@ static uint8_t pending_move;
 static uint8_t pending_rotate;
 static uint8_t pending_drop;
 
-static const uint16_t *const block_assets[TETRIS_PIEZAS] = {
-    BloqueI, BloqueO, BloqueT, BloqueS, BloqueZ, BloqueJ, BloqueL};
+static const uint16_t block_colors[TETRIS_PIEZAS] = {
+    0x0EE, 0xFE8, 0xD9F, 0x8E9, 0xF99, 0x9AF, 0xFC8};
+#define TETRIS_SHADOW_COLOR 0x568
 
 static const uint8_t digit_font[10][5] = {
     {7, 5, 5, 5, 7}, {2, 6, 2, 2, 7}, {7, 1, 7, 4, 7},
@@ -41,20 +42,21 @@ static void draw_number(int x, int y, uint32_t value, int digits) {
   }
 }
 
-static void draw_cell(int col, int row, uint8_t type, const uint16_t *asset) {
+static void draw_cell(int col, int row, uint16_t color) {
   if (row < 0 || row >= TETRIS_FILAS || col < 0 || col >= TETRIS_COLUMNAS)
     return;
-  draw_asset(LAYER_SPRITE, TETRIS_BOARD_X + col * TETRIS_CELL,
-             TETRIS_BOARD_Y + row * TETRIS_CELL, 3, 3, asset);
+  draw_tinted_asset(LAYER_SPRITE, TETRIS_BOARD_X + col * TETRIS_CELL,
+                    TETRIS_BOARD_Y + row * TETRIS_CELL, BloqueBase_W,
+                    BloqueBase_H, BloqueBase, color);
 }
 
 static void draw_piece(uint8_t type, uint8_t rot, int px, int py,
-                       const uint16_t *asset) {
+                       uint16_t color) {
   const int8_t *shape = tetris_forma(type, rot);
   int i;
   for (i = 0; i < 4; i++)
     draw_cell(px + shape[2 * i], py + shape[2 * i + 1] - TETRIS_FILAS_OCULTAS,
-              type, asset);
+              color);
 }
 
 static void draw_board(void) {
@@ -70,15 +72,16 @@ static void draw_board(void) {
     for (col = 0; col < TETRIS_COLUMNAS; col++) {
       uint8_t cell = tetris_celda(&tetris, col, row);
       if (cell)
-        draw_cell(col, row, cell - 1, block_assets[cell - 1]);
+        draw_cell(col, row, block_colors[cell - 1]);
     }
 
   if (!tetris.juego_terminado) {
     int shadow = tetris_sombra_py(&tetris);
     if (shadow != tetris.py)
-      draw_piece(tetris.tipo, tetris.rot, tetris.px, shadow, BloqueSombra);
+      draw_piece(tetris.tipo, tetris.rot, tetris.px, shadow,
+                 TETRIS_SHADOW_COLOR);
     draw_piece(tetris.tipo, tetris.rot, tetris.px, tetris.py,
-               block_assets[tetris.tipo]);
+               block_colors[tetris.tipo]);
   }
 }
 
@@ -95,9 +98,10 @@ static void draw_next(void) {
   int x0 = TETRIS_PANEL_X + (28 - (max_x - min_x + 1) * 3) / 2 - min_x * 3;
   int y0 = 5 + (14 - (max_y - min_y + 1) * 3) / 2 - min_y * 3;
   for (i = 0; i < 4; i++)
-    draw_asset(LAYER_SPRITE, x0 + shape[2 * i] * 3,
-               y0 + shape[2 * i + 1] * 3, 3, 3,
-               block_assets[tetris.siguiente]);
+    draw_tinted_asset(LAYER_SPRITE, x0 + shape[2 * i] * 3,
+                      y0 + shape[2 * i + 1] * 3, BloqueBase_W,
+                      BloqueBase_H, BloqueBase,
+                      block_colors[tetris.siguiente]);
 }
 
 #define TETRIS_MULTI_CELL 3
@@ -108,21 +112,21 @@ static void draw_next(void) {
 #define TETRIS_MULTI_PANEL_X 51
 
 static void draw_state_cell(const EstadoTetris *e, int board_x, int col, int row,
-                            const uint16_t *asset) {
+                            uint16_t color) {
   if (col < 0 || col >= e->columnas || row < 0 || row >= TETRIS_FILAS)
     return;
-  draw_asset(LAYER_SPRITE, board_x + col * TETRIS_MULTI_CELL,
-             TETRIS_MULTI_BOARD_Y + row * TETRIS_MULTI_CELL,
-             TETRIS_MULTI_CELL, TETRIS_MULTI_CELL, asset);
+  draw_tinted_asset(LAYER_SPRITE, board_x + col * TETRIS_MULTI_CELL,
+                    TETRIS_MULTI_BOARD_Y + row * TETRIS_MULTI_CELL,
+                    TETRIS_MULTI_CELL, TETRIS_MULTI_CELL, BloqueBase, color);
 }
 
 static void draw_state_piece(const EstadoTetris *e, int board_x,
-                             const uint16_t *asset) {
+                             uint16_t color) {
   const int8_t *shape = tetris_forma(e->tipo, e->rot);
   for (int i = 0; i < 4; i++)
     draw_state_cell(e, board_x, e->px + shape[2 * i],
                     e->py + shape[2 * i + 1] - TETRIS_FILAS_OCULTAS,
-                    asset);
+                    color);
 }
 
 static void draw_state_board(const EstadoTetris *e, int board_x) {
@@ -130,7 +134,7 @@ static void draw_state_board(const EstadoTetris *e, int board_x) {
     for (int col = 0; col < e->columnas; col++) {
       uint8_t cell = tetris_celda(e, col, row);
       if (cell)
-        draw_state_cell(e, board_x, col, row, block_assets[cell - 1]);
+        draw_state_cell(e, board_x, col, row, block_colors[cell - 1]);
     }
 
   if (!e->juego_terminado) {
@@ -138,9 +142,9 @@ static void draw_state_board(const EstadoTetris *e, int board_x) {
     if (shadow != e->py) {
       EstadoTetris shadow_state = *e;
       shadow_state.py = (int8_t)shadow;
-      draw_state_piece(&shadow_state, board_x, BloqueSombra);
+      draw_state_piece(&shadow_state, board_x, TETRIS_SHADOW_COLOR);
     }
-    draw_state_piece(e, board_x, block_assets[e->tipo]);
+    draw_state_piece(e, board_x, block_colors[e->tipo]);
   }
 }
 
@@ -149,9 +153,10 @@ static void draw_shared_next(const EstadoTetris *e, int x, int y) {
   fill_rect(LAYER_SPRITE, x, y, 12, 12, 0x333);
   fill_rect(LAYER_SPRITE, x + 1, y + 1, 10, 10, COLOR_BLACK);
   for (int i = 0; i < 4; i++)
-    draw_asset(LAYER_SPRITE, x + 1 + shape[2 * i] * 3,
-               y + 1 + shape[2 * i + 1] * 3, 3, 3,
-               block_assets[e->siguiente]);
+    draw_tinted_asset(LAYER_SPRITE, x + 1 + shape[2 * i] * 3,
+                      y + 1 + shape[2 * i + 1] * 3, BloqueBase_W,
+                      BloqueBase_H, BloqueBase,
+                      block_colors[e->siguiente]);
 }
 
 /* One horizontal 16-column arena: each player owns an 8-column logical half,

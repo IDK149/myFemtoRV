@@ -78,15 +78,45 @@ static void clearLayers(void) {
 
 static inline void draw_asset(uint32_t layer, int x0, int y0, int w, int h,
                               const uint16_t *asset) {
-  int index = 0;
   for (int y = 0; y < h; y++) {
     for (int x = 0; x < w; x++) {
       uint32_t px_x = x0 + x;
       uint32_t px_y = y0 + y;
-      if (px_x < 64 && px_y < 64) {
+      if (px_x < 64 && px_y < 64)
         hub75_draw_pixel(layer, px_x, px_y, asset[y * w + x]);
+    }
+  }
+}
+
+static inline uint8_t hub75_tint_channel(uint8_t channel, uint8_t shade) {
+  if (shade == 2)
+    return channel > 11 ? 15 : (uint8_t)(channel + 4);
+  if (shade == 3)
+    return (uint8_t)(channel >> 1);
+  return channel;
+}
+
+/* Draw a palette-indexed template with one base color. This keeps repeated
+ * block artwork in flash only once while preserving a highlight and shadow. */
+static inline void draw_tinted_asset(uint32_t layer, int x0, int y0, int w,
+                                     int h, const uint8_t *mask,
+                                     uint16_t base_color) {
+  uint8_t red = (uint8_t)((base_color >> 8) & 0x0F);
+  uint8_t green = (uint8_t)((base_color >> 4) & 0x0F);
+  uint8_t blue = (uint8_t)(base_color & 0x0F);
+  for (int y = 0; y < h; y++) {
+    for (int x = 0; x < w; x++) {
+      uint8_t shade = mask[y * w + x];
+      if (shade != 0) {
+        uint16_t color = (uint16_t)(
+            (hub75_tint_channel(red, shade) << 8) |
+            (hub75_tint_channel(green, shade) << 4) |
+            hub75_tint_channel(blue, shade));
+        int px_x = x0 + x;
+        int px_y = y0 + y;
+        if (px_x >= 0 && px_x < 64 && px_y >= 0 && px_y < 64)
+          hub75_draw_pixel(layer, (uint8_t)px_x, (uint8_t)px_y, color);
       }
-      index++;
     }
   }
 }
