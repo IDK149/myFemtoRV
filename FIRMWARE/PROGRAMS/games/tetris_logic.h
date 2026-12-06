@@ -49,7 +49,8 @@ typedef struct {
 } EntradaTetris;
 
 typedef struct {
-  uint8_t tablero[TETRIS_FILAS_TOTAL][TETRIS_COLUMNAS];
+  /* Two 4-bit cells per byte. Values 0..7 represent empty/piece type. */
+  uint8_t tablero[TETRIS_FILAS_TOTAL][(TETRIS_COLUMNAS + 1) / 2];
   uint8_t columnas; /* ancho lógico activo: 10 singleplayer, 8 multiplayer */
   uint8_t tipo;      /* pieza que cae */
   uint8_t rot;       /* 0..3 */
