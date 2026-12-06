@@ -189,7 +189,8 @@ static void handle_key(int key) {
       enter_screen(GAME);
       break;
     case BTN_B:
-      enter_screen(MODE_SELECTOR);
+      game_inited = 0;
+      enter_screen(GAMES_MENU);
       break;
     }
     break;

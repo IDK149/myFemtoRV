@@ -188,14 +188,12 @@ void tetris_init(GameMode mode) {
 }
 
 int tetris_input(int key) {
-  /* A/B rotate in opposite directions. UP hard-drops, DOWN soft-drops,
-   * LEFT/RIGHT move, and START opens the pause screen. */
+  /* A rotates, B or START opens pause. UP hard-drops, DOWN soft-drops,
+   * and LEFT/RIGHT move. */
   if (key == BTN_START)
     return GAME_REQ_PAUSE;
-  if (key == BTN_B) {
-    pending_rotate = 2;
-    return GAME_DIRTY;
-  }
+  if (key == BTN_B)
+    return GAME_REQ_PAUSE;
   if (key == BTN_LEFT)
     pending_move = 1;
   else if (key == BTN_RIGHT)
