@@ -6,6 +6,8 @@
 #include "games/pong.h"
 #include "games/roadFigthers.c"
 #include "games/roadFigthers.h"
+#include "games/snake.c"
+#include "games/snake.h"
 #include "include/hub75.h"
 #include <stdint.h>
 
@@ -23,7 +25,8 @@ static const GameOps games[GAMES_COUNT] = {
     [TETRIS] = {tetris_init, tetris_input, tetris_tick, tetris_render,
                  tetris_mode_menu, tetris_pause, tetris_game_over},
     [BREAKOUT] = {0, 0, 0, 0, 0, 0, 0},
-    [SNAKE] = {0, 0, 0, 0, 0, 0, 0},
+    [SNAKE] = {snake_init, snake_input, snake_tick, snake_render,
+               snake_mode_menu, snake_pause, snake_over},
     [SPACE_INVADERS] = {0, 0, 0, 0, 0, 0, 0},
     [PONG] = {pong_init, pong_input, pong_tick, pong_render, pong_mode_menu,
               pong_pause, pong_game_over},
@@ -265,7 +268,10 @@ void render(void) {
   case MODE_SELECTOR: {
     const int pong_row_y[NUM_MODES] = {32, 41, 50};
     const int artwork_row_y[NUM_MODES] = {27, 36, 44};
-    const int *row_y = gameIndex == PONG ? pong_row_y : artwork_row_y;
+    /* Pong y Snake tienen sus opciones en las filas 32, 41 y 50 */
+    const int *row_y = (gameIndex == PONG || gameIndex == SNAKE)
+                           ? pong_row_y
+                           : artwork_row_y;
     static int8_t old_arrow_y = 32;
 
     if (bg_menu == 0) {
