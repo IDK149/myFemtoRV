@@ -20,6 +20,36 @@ static const uint16_t block_colors[TETRIS_PIEZAS] = {
     0x0EE, 0xFE8, 0xD9F, 0x8E9, 0xF99, 0x9AF, 0xFC8};
 #define TETRIS_SHADOW_COLOR 0x568
 
+static uint8_t tint_channel(uint8_t channel, uint8_t shade) {
+  if (shade == 2)
+    return channel > 11 ? 15 : (uint8_t)(channel + 4);
+  if (shade == 3)
+    return (uint8_t)(channel >> 1);
+  return channel;
+}
+
+/* Tetris-specific chroma renderer. hub75.h remains hardware-generic. */
+static void draw_tinted_block(uint32_t layer, int x0, int y0, uint16_t base_color) {
+  uint8_t red = (uint8_t)((base_color >> 8) & 0x0F);
+  uint8_t green = (uint8_t)((base_color >> 4) & 0x0F);
+  uint8_t blue = (uint8_t)(base_color & 0x0F);
+  for (int y = 0; y < BloqueBase_H; y++) {
+    for (int x = 0; x < BloqueBase_W; x++) {
+      uint8_t shade = BloqueBase[y * BloqueBase_W + x];
+      if (shade != 0) {
+        uint16_t color = (uint16_t)(
+            (tint_channel(red, shade) << 8) |
+            (tint_channel(green, shade) << 4) |
+            tint_channel(blue, shade));
+        int px_x = x0 + x;
+        int px_y = y0 + y;
+        if (px_x >= 0 && px_x < 64 && px_y >= 0 && px_y < 64)
+          hub75_draw_pixel(layer, (uint8_t)px_x, (uint8_t)px_y, color);
+      }
+    }
+  }
+}
+
 static const uint8_t digit_font[10][5] = {
     {7, 5, 5, 5, 7}, {2, 6, 2, 2, 7}, {7, 1, 7, 4, 7},
     {7, 1, 7, 1, 7}, {5, 5, 7, 1, 1}, {7, 4, 7, 1, 7},
@@ -45,9 +75,8 @@ static void draw_number(int x, int y, uint32_t value, int digits) {
 static void draw_cell(int col, int row, uint16_t color) {
   if (row < 0 || row >= TETRIS_FILAS || col < 0 || col >= TETRIS_COLUMNAS)
     return;
-  draw_tinted_asset(LAYER_SPRITE, TETRIS_BOARD_X + col * TETRIS_CELL,
-                    TETRIS_BOARD_Y + row * TETRIS_CELL, BloqueBase_W,
-                    BloqueBase_H, BloqueBase, color);
+  draw_tinted_block(LAYER_SPRITE, TETRIS_BOARD_X + col * TETRIS_CELL,
+                    TETRIS_BOARD_Y + row * TETRIS_CELL, color);
 }
 
 static void draw_piece(uint8_t type, uint8_t rot, int px, int py,
@@ -98,9 +127,8 @@ static void draw_next(void) {
   int x0 = TETRIS_PANEL_X + (28 - (max_x - min_x + 1) * 3) / 2 - min_x * 3;
   int y0 = 5 + (14 - (max_y - min_y + 1) * 3) / 2 - min_y * 3;
   for (i = 0; i < 4; i++)
-    draw_tinted_asset(LAYER_SPRITE, x0 + shape[2 * i] * 3,
-                      y0 + shape[2 * i + 1] * 3, BloqueBase_W,
-                      BloqueBase_H, BloqueBase,
+    draw_tinted_block(LAYER_SPRITE, x0 + shape[2 * i] * 3,
+                      y0 + shape[2 * i + 1] * 3,
                       block_colors[tetris.siguiente]);
 }
 
@@ -115,9 +143,8 @@ static void draw_state_cell(const EstadoTetris *e, int board_x, int col, int row
                             uint16_t color) {
   if (col < 0 || col >= e->columnas || row < 0 || row >= TETRIS_FILAS)
     return;
-  draw_tinted_asset(LAYER_SPRITE, board_x + col * TETRIS_MULTI_CELL,
-                    TETRIS_MULTI_BOARD_Y + row * TETRIS_MULTI_CELL,
-                    TETRIS_MULTI_CELL, TETRIS_MULTI_CELL, BloqueBase, color);
+  draw_tinted_block(LAYER_SPRITE, board_x + col * TETRIS_MULTI_CELL,
+                    TETRIS_MULTI_BOARD_Y + row * TETRIS_MULTI_CELL, color);
 }
 
 static void draw_state_piece(const EstadoTetris *e, int board_x,
@@ -153,9 +180,8 @@ static void draw_shared_next(const EstadoTetris *e, int x, int y) {
   fill_rect(LAYER_SPRITE, x, y, 12, 12, 0x333);
   fill_rect(LAYER_SPRITE, x + 1, y + 1, 10, 10, COLOR_BLACK);
   for (int i = 0; i < 4; i++)
-    draw_tinted_asset(LAYER_SPRITE, x + 1 + shape[2 * i] * 3,
-                      y + 1 + shape[2 * i + 1] * 3, BloqueBase_W,
-                      BloqueBase_H, BloqueBase,
+    draw_tinted_block(LAYER_SPRITE, x + 1 + shape[2 * i] * 3,
+                      y + 1 + shape[2 * i + 1] * 3,
                       block_colors[e->siguiente]);
 }
 
