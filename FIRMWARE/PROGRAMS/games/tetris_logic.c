@@ -79,6 +79,24 @@ const int8_t *tetris_forma(uint8_t tipo, uint8_t rot) {
   return &FORMAS[tipo][rot & 3][0][0];
 }
 
+/* The board stores two 4-bit cells in each byte. Keeping these helpers here
+ * leaves collision, rendering and line-clearing code independent of the
+ * packed representation. */
+static uint8_t leer_celda(const EstadoTetris *e, int fila, int columna) {
+  uint8_t packed = e->tablero[fila][columna >> 1];
+  return (columna & 1) ? (packed >> 4) : (packed & 0x0F);
+}
+
+static void escribir_celda(EstadoTetris *e, int fila, int columna,
+                           uint8_t valor) {
+  uint8_t *packed = &e->tablero[fila][columna >> 1];
+  valor &= 0x0F;
+  if (columna & 1)
+    *packed = (uint8_t)((*packed & 0x0F) | (valor << 4));
+  else
+    *packed = (uint8_t)((*packed & 0xF0) | valor);
+}
+
 uint8_t tetris_frames_por_fila(uint8_t nivel) {
   return GRAVEDAD[nivel > TETRIS_NIVEL_MAX ? TETRIS_NIVEL_MAX : nivel];
 }
@@ -91,7 +109,7 @@ int tetris_colision(const EstadoTetris *e, uint8_t tipo, uint8_t rot, int px,
     int y = py + f[2 * i + 1];
     if (x < 0 || x >= e->columnas || y < 0 || y >= TETRIS_FILAS_TOTAL)
       return 1;
-    if (e->tablero[y][x])
+    if (leer_celda(e, y, x))
       return 1;
   }
   return 0;
@@ -108,7 +126,7 @@ uint8_t tetris_celda(const EstadoTetris *e, int columna, int fila) {
   if (columna < 0 || columna >= e->columnas || fila < 0 ||
       fila >= TETRIS_FILAS)
     return 0;
-  return e->tablero[fila + TETRIS_FILAS_OCULTAS][columna];
+  return leer_celda(e, fila + TETRIS_FILAS_OCULTAS, columna);
 }
 
 static void llenar_bolsa(EstadoTetris *e) {
@@ -182,7 +200,7 @@ static int limpiar_lineas(EstadoTetris *e) {
   for (int origen = TETRIS_FILAS_TOTAL - 1; origen >= 0; origen--) {
     int llena = 1;
     for (int c = 0; c < e->columnas; c++)
-      if (!e->tablero[origen][c])
+      if (!leer_celda(e, origen, c))
         llena = 0;
     if (llena) {
       quitadas++;
@@ -190,12 +208,12 @@ static int limpiar_lineas(EstadoTetris *e) {
     }
     if (destino != origen)
       for (int c = 0; c < e->columnas; c++)
-        e->tablero[destino][c] = e->tablero[origen][c];
+        escribir_celda(e, destino, c, leer_celda(e, origen, c));
     destino--;
   }
   for (; destino >= 0; destino--)
     for (int c = 0; c < e->columnas; c++)
-      e->tablero[destino][c] = 0;
+      escribir_celda(e, destino, c, 0);
   return quitadas;
 }
 
@@ -224,7 +242,7 @@ static void fijar(EstadoTetris *e) {
   for (int i = 0; i < 4; i++) {
     int x = e->px + f[2 * i];
     int y = e->py + f[2 * i + 1];
-    e->tablero[y][x] = (uint8_t)(e->tipo + 1);
+    escribir_celda(e, y, x, (uint8_t)(e->tipo + 1));
     if (y >= TETRIS_FILAS_OCULTAS)
       todas_ocultas = 0;
   }

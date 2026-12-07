@@ -25,6 +25,8 @@ typedef enum {
 #define COLOR_YELLOW 0xFF0
 #define COLOR_CYAN 0x0FF
 #define TRANSPARENT 0xF0F
+/* Pixels with this value are replaced by draw_asset_chroma(). */
+#define CHROMA_COLOR 0xABC
 
 enum SCREEN { WATING, GAMES_MENU, MODE_SELECTOR, PAUSE, GAME_OVER, GAME };
 enum SCREEN screen = WATING;
@@ -78,15 +80,30 @@ static void clearLayers(void) {
 
 static inline void draw_asset(uint32_t layer, int x0, int y0, int w, int h,
                               const uint16_t *asset) {
-  int index = 0;
   for (int y = 0; y < h; y++) {
     for (int x = 0; x < w; x++) {
       uint32_t px_x = x0 + x;
       uint32_t px_y = y0 + y;
-      if (px_x < 64 && px_y < 64) {
+      if (px_x < 64 && px_y < 64)
         hub75_draw_pixel(layer, px_x, px_y, asset[y * w + x]);
-      }
-      index++;
+    }
+  }
+}
+
+/* Draw any asset while replacing only its chroma pixels. All other asset
+ * colors, including highlights and shadows, remain unchanged. */
+static inline void draw_asset_chroma(uint32_t layer, int x0, int y0, int w,
+                                     int h, const uint16_t *asset,
+                                     uint16_t color) {
+  for (int y = 0; y < h; y++) {
+    for (int x = 0; x < w; x++) {
+      uint16_t pixel = asset[y * w + x];
+      if (pixel == CHROMA_COLOR)
+        pixel = color;
+      int px_x = x0 + x;
+      int px_y = y0 + y;
+      if (px_x >= 0 && px_x < 64 && px_y >= 0 && px_y < 64)
+        hub75_draw_pixel(layer, (uint8_t)px_x, (uint8_t)px_y, pixel);
     }
   }
 }
