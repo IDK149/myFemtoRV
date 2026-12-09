@@ -11,24 +11,8 @@ typedef enum {
   BTN_LEFT,
   BTN_UP,
   BTN_DOWN,
-  BTN_START,
-  BTN_SELECT
+  BTN_START
 } Buttons;
-
-/* Botones presionados AHORA (1 = presionado), en el orden del control NES:
- * bit 0 A, 1 B, 2 Select, 3 Start, 4 arriba, 5 abajo, 6 izquierda,
- * 7 derecha. Lo actualiza la interrupcion de main.c cada vez que cambia el
- * mando. Sirve para los juegos que necesitan botones mantenidos (moverse y
- * disparar a la vez); los demas usan las teclas que llegan a input(). */
-#define NES_A 0x01
-#define NES_B 0x02
-#define NES_SELECT 0x04
-#define NES_START 0x08
-#define NES_UP 0x10
-#define NES_DOWN 0x20
-#define NES_LEFT 0x40
-#define NES_RIGHT 0x80
-static volatile uint8_t buttons_held = 0;
 
 #define LAYER_BG 0U
 #define LAYER_SPRITE 1U

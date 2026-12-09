@@ -87,7 +87,6 @@ typedef struct {
 static int si_ship_x;
 static int si_lives;
 static int si_score;
-static int si_best;
 static SiShot si_shot;
 static int si_fire_request; /* A se presiono desde el ultimo paso */
 static SiFormation si_aliens;
@@ -315,16 +314,24 @@ static void si_move_shot(void) {
   }
 }
 
+/* Botones presionados ahora, tal como los guarda el hardware del mando en su
+ * registro (nes_top.v): bit 0 A, 4 arriba, 6 izquierda, 7 derecha. */
+#define SI_HELD_A 0x01
+#define SI_HELD_UP 0x10
+#define SI_HELD_LEFT 0x40
+#define SI_HELD_RIGHT 0x80
+
 /* Lee el mando: izquierda/derecha mantenidas mueven 1 px por paso y A (o
  * arriba) mantenido dispara. Un solo disparo de la nave a la vez. */
 static void si_update_ship(void) {
-  uint8_t held = buttons_held;
-  int left = (held & NES_LEFT) != 0, right = (held & NES_RIGHT) != 0;
+  uint32_t held = IO_IN(IO_BUTTONS);
+  int left = (held & SI_HELD_LEFT) != 0, right = (held & SI_HELD_RIGHT) != 0;
   if (left && !right && si_ship_x > SI_SHIP_MIN_X)
     si_ship_x--;
   if (right && !left && si_ship_x < SI_SHIP_MAX_X)
     si_ship_x++;
-  if ((si_fire_request || (held & (NES_A | NES_UP))) && !si_shot.active) {
+  if ((si_fire_request || (held & (SI_HELD_A | SI_HELD_UP))) &&
+      !si_shot.active) {
     si_shot.x = si_ship_x + SI_SHIP_W / 2;
     si_shot.y = SI_SHIP_Y - SI_SHOT_H;
     si_shot.active = 1;
@@ -543,38 +550,6 @@ static void si_draw_hud(void) {
     si_draw_sprite(siLifeIcon, 58 - i * 6, 2, SI_LIFE_W, SI_LIFE_H);
 }
 
-/* Auxiliares (todavia sin hardware, ver aux_display.h). */
-static const uint8_t si_icon_ship[8] = {0x00, 0x18, 0x18, 0x3C,
-                                        0x7E, 0xFF, 0xDB, 0x00};
-
-static void si_draw_aux(int over) {
-  char text[12] = "";
-  aux_clear(AUX_INFO);
-  aux_clear(AUX_SCORES);
-  if (!over) { /* nave + vidas y oleada; abajo J1:puntaje */
-    font3x5_append_number(text, (uint16_t)si_lives);
-    aux_icon(AUX_INFO, 0, 0, si_lives ? si_icon_ship : aux_icon_lost);
-    aux_text_right(AUX_INFO, 14, 1, text);
-    text[0] = 'L', text[1] = 'V', text[2] = 0;
-    font3x5_append_number(text, (uint16_t)si_wave);
-    aux_text_right(AUX_INFO, 31, 1, text);
-    text[0] = 'J', text[1] = '1', text[2] = ':', text[3] = 0;
-    font3x5_append_number(text, (uint16_t)si_score);
-    aux_text_right(AUX_SCORES, (AUX_W + font3x5_width(text)) / 2 - 1, 1, text);
-    return;
-  }
-  /* al terminar: quien es cada numero, el puntaje y el record */
-  aux_icon(AUX_INFO, 0, 0, aux_icon_lost);
-  aux_text_right(AUX_INFO, 14, 1, "J1");
-  aux_icon(AUX_INFO, 16, 0, aux_icon_best);
-  aux_text_right(AUX_INFO, 31, 1, "HI");
-  font3x5_append_number(text, (uint16_t)si_score);
-  aux_text_right(AUX_SCORES, 15, 1, text);
-  text[0] = 0;
-  font3x5_append_number(text, (uint16_t)si_best);
-  aux_text_right(AUX_SCORES, 31, 1, text);
-}
-
 /* Todo lo que va en la capa de sprites, en orden de abajo hacia arriba. */
 enum { SI_DRAW_NONE, SI_DRAW_SPRITE, SI_DRAW_NUMBER, SI_DRAW_BANNER };
 enum {
@@ -745,7 +720,6 @@ static void si_draw_all(void) {
     si_drawn[i].kind = SI_DRAW_NONE;
   si_draw_changes();
   si_draw_hud();
-  si_draw_aux(0);
 }
 
 /* ------------------------------------------------------ funciones GameOps */
@@ -794,8 +768,6 @@ int si_tick(void) {
       continue;
     }
     if (si_step()) {
-      if (si_score > si_best)
-        si_best = si_score;
       si_phase = SI_ENDING;
       si_phase_timer = SI_ENDING_STEPS;
     }
@@ -822,7 +794,6 @@ void si_render(void) {
   si_draw_changes();
   if (si_hud_changed) {
     si_draw_hud();
-    si_draw_aux(0);
     si_hud_changed = 0;
   }
 }
@@ -848,5 +819,4 @@ void si_over(void) {
   cleanLayer(LAYER_SPRITE);
   draw_background(siGameOver); /* A RETRY, B QUIT */
   text_draw_centered(LAYER_SPRITE, SI_SCORE_BAND_Y, score, COLOR_WHITE, 1);
-  si_draw_aux(1);
 }

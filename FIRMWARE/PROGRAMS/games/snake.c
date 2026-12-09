@@ -162,33 +162,6 @@ static void snake_draw_score(void) {
             1);
 }
 
-/* Auxiliares (todavia sin hardware, ver aux_display.h): arriba el dibujo de
- * la serpiente y el trofeo; abajo el puntaje y el record. */
-static const uint8_t snake_icon_player[8] = {
-    0x00, /* ........ */
-    0x78, /* .####... */
-    0x48, /* .#..#... */
-    0x4B, /* .#..#.## */
-    0x4F, /* .#..#### */
-    0x40, /* .#...... */
-    0xFC, /* ######.. */
-    0x00, /* ........ */
-};
-
-static void snake_draw_aux(int lost) {
-  char score[6] = "", best[6] = "";
-  font3x5_append_number(score, (uint16_t)snake_score);
-  font3x5_append_number(best, (uint16_t)snake_best);
-  aux_clear(AUX_INFO);
-  aux_clear(AUX_SCORES);
-  aux_icon(AUX_INFO, 0, 0, lost ? aux_icon_lost : snake_icon_player);
-  aux_text_right(AUX_INFO, 15, 1, "J1");
-  aux_icon(AUX_INFO, 16, 0, aux_icon_best);
-  aux_text_right(AUX_INFO, 31, 1, "HI");
-  aux_text_right(AUX_SCORES, 15, 1, score);
-  aux_text_right(AUX_SCORES, 31, 1, best);
-}
-
 static void snake_draw_all(void) {
   fill_rect(LAYER_BG, 0, 0, 64, SNAKE_GRID_Y, COLOR_BLACK);
   fill_rect(LAYER_BG, 0, SNAKE_GRID_Y, 64, 64 - SNAKE_GRID_Y,
@@ -199,7 +172,6 @@ static void snake_draw_all(void) {
   snake_draw_cell(snake_body[0], SNAKE_COLOR_HEAD);
   snake_draw_cell(snake_apple, SNAKE_COLOR_APPLE);
   snake_draw_score();
-  snake_draw_aux(0);
 }
 
 /* ------------------------------------------------------ funciones GameOps */
@@ -277,9 +249,8 @@ void snake_render(void) {
   snake_draw_cell(snake_body[1], SNAKE_COLOR_BODY);
   snake_draw_cell(snake_body[0], SNAKE_COLOR_HEAD);
   snake_draw_cell(snake_apple, SNAKE_COLOR_APPLE);
-  if (snake_score_changed) { /* comio: cambiaron el puntaje y las auxiliares */
+  if (snake_score_changed) { /* comio: cambio el puntaje */
     snake_draw_score();
-    snake_draw_aux(0);
     snake_score_changed = 0;
   }
 }
@@ -312,5 +283,4 @@ void snake_over(void) {
   text_draw_centered(LAYER_SPRITE, 40, best, SNAKE_COLOR_HINT, 1);
   text_draw_centered(LAYER_SPRITE, 50, "A AGAIN", SNAKE_COLOR_HINT, 1);
   text_draw_centered(LAYER_SPRITE, 57, "B MENU", SNAKE_COLOR_HINT, 1);
-  snake_draw_aux(1);
 }

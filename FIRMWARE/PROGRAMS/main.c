@@ -45,15 +45,13 @@ static volatile uint8_t q_head = 0;
 static volatile uint8_t q_tail = 0;
 
 static const uint8_t bit_to_key[BTN_COUNT] = {
-    BTN_A,  BTN_B,    BTN_SELECT, BTN_START,
-    BTN_UP, BTN_DOWN, BTN_LEFT,   BTN_RIGHT};
+    BTN_A, BTN_B, 0, BTN_START, BTN_UP, BTN_DOWN, BTN_LEFT, BTN_RIGHT};
 
 void __attribute__((interrupt)) isr(void) {
   static uint8_t prev = 0;
   uint8_t p = IO_IN(IO_BUTTONS) & 0xFF;
   uint8_t rising = p & ~prev;
   prev = p;
-  buttons_held = p; /* estado actual del mando, para botones mantenidos */
 
   for (int i = 0; i < BTN_COUNT; i++) {
     if ((rising & (1u << i)) && bit_to_key[i]) {

@@ -1,6 +1,5 @@
 #pragma once
 #include "../include/hub75.h"
-#include "../include/aux_display.h"
 #include "../include/text.h"
 #include "../snake_assets.h"
 

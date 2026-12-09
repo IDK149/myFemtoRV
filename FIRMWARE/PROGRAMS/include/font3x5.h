@@ -3,7 +3,7 @@
 
 #include <stdint.h>
 
-/* Fuente de 3x5 pixeles para la pantalla principal y las auxiliares.
+/* Fuente de 3x5 pixeles para escribir en la pantalla principal.
  * Cada caracter son 5 filas de 3 bits; el bit 2 (valor 4) es la columna
  * izquierda. Ejemplo, la A:  .#.  #.#  ###  #.#  #.#  ->  {2, 5, 7, 5, 5}
  * Mientras el equipo de pantallas no tenga texto por hardware, el texto se
